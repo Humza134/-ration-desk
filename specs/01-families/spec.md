@@ -1,7 +1,7 @@
 # Spec: Families
 
 - Feature: 01 Families
-- Status: Draft
+- Status: Checked
 
 ## 1. Goal
 
