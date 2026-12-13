@@ -1,7 +1,7 @@
 # Spec: Stock Management
 
 - Feature: 02 Stock Management
-- Status: Draft
+- Status: Checked
 
 ## 1. Goal
 
