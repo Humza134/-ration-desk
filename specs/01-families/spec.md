@@ -16,16 +16,16 @@ Volunteers register families at the ration desk and see which families are eligi
 
 ## 3. Rules
 
-- **R1.** Each family registration requires the name of the head of the family. The registration form collects that name, CNIC, phone number, area, member count, and total monthly family income.
-- **R2.** The CNIC must have five digits, a dash, seven digits, a dash, and one final digit.
-- **R3.** The phone number must have exactly 11 digits and start with `03`.
-- **R4.** The area must be Naya Nazimabad, Orangi, Korangi, Lyari, or Malir.
+- **R1.** Each family registration requires the name of the head of the family. Trim surrounding spaces and refuse a name that is empty after trimming. The registration form collects that name, CNIC, phone number, area, member count, and total monthly family income.
+- **R2.** Trim surrounding spaces from the CNIC. It must have five digits, a dash, seven digits, a dash, and one final digit.
+- **R3.** Trim surrounding spaces from the phone number. It must have exactly 11 digits and start with `03`.
+- **R4.** The area must be Naya Nazimabad, Orangi, Korangi, Lyari, or Malir, matching the listed spelling and capitalization.
 - **R5.** The number of family members must be a whole number from **1 through 20**, including both limits.
-- **R6.** Total monthly income for the whole family must be a whole number of rupees.
-- **R7.** Each CNIC can be registered only once.
-- **R8.** Divide monthly family income by the number of family members. A family is **eligible** at Rs 8,000 or less per person, **review** above Rs 8,000 through Rs 12,000 per person, and **not eligible** above Rs 12,000 per person. A family in review must wait for a supervisor's check before receiving ration. Show the result after successful registration and in the family list. All three results are valid registration outcomes.
+- **R6.** Total monthly income for the whole family must be a whole number of rupees that is zero or greater. There is no business maximum.
+- **R7.** Each CNIC can be registered only once after trimming surrounding spaces.
+- **R8.** Divide monthly family income by the number of family members and compare the exact quotient without rounding. A family is **eligible** at Rs 8,000 or less per person, **review** above Rs 8,000 through Rs 12,000 per person, and **not eligible** above Rs 12,000 per person. A family in review must wait for a supervisor's check before receiving ration. Show the result after successful registration and in the family list. All three results are valid registration outcomes.
 - **R9.** Never show a full CNIC on screen. When showing a CNIC, including in the family list, display its first five digits, seven asterisks in place of the middle digits, and its final digit, with the two dashes.
-- **R10.** If registration is refused, show a clear message explaining the reason and save nothing from the submission. The family count and existing family records, including their details and eligibility statuses, must remain unchanged.
+- **R10.** If registration is refused, show only the first clear validation error and save nothing from the submission. The family count and existing family records, including their details and eligibility statuses, must remain unchanged.
 
 ## 4. Acceptance criteria
 
@@ -82,6 +82,16 @@ Each criterion starts with no saved registrations unless it specifies otherwise.
 | R9-b | Nila Example already has the saved example CNIC. | Mira Sample submits a duplicate using that CNIC. | The refusal message explains the duplicate without displaying the full CNIC. |
 | R10-a | Nila Example's example registration is saved. A new submission for Mira Sample uses middle CNIC group `0000124` and phone number `0300123456`. | The volunteer submits Mira Sample's registration. | The app explains that the phone number must have 11 digits. Nila Example remains the only family in the list, with all details and eligibility unchanged. No part of Mira Sample's submission is saved. |
 | R10-b | Nila Example is registered as eligible with the example details. Mira Sample uses the same CNIC and submits Rs 20,000 monthly income for two members. | The volunteer submits Mira Sample's registration. | The app explains that the CNIC is already registered. The list still has one family, Nila Example, with the original details and **eligible** status. No part of Mira Sample's submission is saved. |
+| R1-d | Name `  Nila Example  `. | The volunteer submits the form. | The saved name is `Nila Example`. |
+| R1-e | Name is three spaces. | The volunteer submits the form. | Registration is refused and the name is required. |
+| R2-d | Example CNIC surrounded by two spaces on each side. | The volunteer submits the form. | The CNIC is saved in the required dashed format with no surrounding spaces. |
+| R3-e | Phone `  03001234567  `. | The volunteer submits the form. | The saved phone is `03001234567`. |
+| R4-g | Area `lyari`. | The volunteer submits the form. | Registration is refused because the area is unsupported. |
+| R6-e | Monthly income Rs 0. | The volunteer submits the form. | The family is saved as eligible. |
+| R6-f | Monthly income −Rs 1. | The volunteer submits the form. | Registration is refused and the message explains that income cannot be negative. |
+| R6-g | Monthly income Rs 100,000,000. | The volunteer submits the form. | The family is saved with that income. |
+| R7-b | Nila Example is saved and Mira Sample submits the same CNIC surrounded by spaces. | The volunteer submits the form. | Registration is refused as a duplicate and the original record stays unchanged. |
+| R10-c | Name is empty and phone is `0300123456`. | The volunteer submits the form. | Only the first validation error, for the required name, is shown. Nothing is saved. |
 
 ## 5. Edge cases
 
@@ -99,17 +109,18 @@ Each criterion starts with no saved registrations unless it specifies otherwise.
 
 ## 7. Questions and client answers
 
-Part C was skipped. Client answers are unavailable. The draft criteria compare income per person directly with the thresholds, including fractional rupees, pending clarification.
+Part C was skipped. The following development decisions were approved by the repository user in this chat on 2026-12-13. They are project direction rather than client meeting answers.
 
-| Question | Client's answer |
+| Rule | Approved development decision |
 |---|---|
-| R1. Should a name containing only spaces count as empty? Are there length or character limits? | Unresolved |
-| R2–R4. How should surrounding spaces, alternate number separators, and differences in area capitalization be handled? | Unresolved |
-| R6. Is Rs 0 valid? How should negative income be handled, and is there an upper limit? | Unresolved |
-| R8. Should the thresholds apply to the exact income per person or to a rounded amount? If rounded, what rule applies? | Unresolved |
-| R8. What action can a supervisor take on a family in review? | Unresolved |
-| R10. When several fields are invalid, should all reasons be shown together or one at a time? | Unresolved |
+| R1 | Trim surrounding spaces and reject whitespace-only names. |
+| R2–R3 | Trim surrounding spaces and enforce the existing formats. |
+| R4 | Accept only the five specified areas. |
+| R6 | Accept zero. Reject negative and fractional income. Apply no arbitrary maximum. |
+| R8 | Use the exact quotient without rounding. Supervisor approval remains outside Feature 1. |
+| R10 | Show the first clear validation error. |
 
 ## 8. Change log
 
 - v1 (2026-12-12) — First draft saved for manual specification review.
+- v2 (2026-12-13) — Recorded approved development decisions and added ten acceptance criteria.

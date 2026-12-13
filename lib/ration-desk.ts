@@ -9,6 +9,8 @@
  * - Every function returns a result. It never shows anything on the screen.
  */
 
+import { maskFamilyCnic, readFamilies } from "./family-snapshot";
+
 export const AREAS = ["Naya Nazimabad", "Orangi", "Korangi", "Lyari", "Malir"] as const;
 export const ITEMS = ["flour", "rice", "sugar", "oil", "daal"] as const;
 
@@ -55,7 +57,7 @@ export type RationDesk = {
 
 /** Hides the middle of a CNIC: "42101-1234567-1" becomes "42101-*******-1". */
 export function maskCnic(cnic: string): string {
-  throw new Error("Not built yet");
+  return maskFamilyCnic(cnic);
 }
 
 /**
@@ -63,5 +65,72 @@ export function maskCnic(cnic: string): string {
  * Each desk keeps its own data: two desks never share families, stock or slips.
  */
 export function createRationDesk(saved?: DeskData): RationDesk {
-  throw new Error("Not built yet");
+  const families = new Map(readFamilies(saved).map((family) => [family.cnic, family]));
+
+  function notBuiltYet(): never {
+    throw new Error("Not built yet");
+  }
+
+  return {
+    registerFamily(input) {
+      const name = input.name.trim();
+      const cnic = input.cnic.trim();
+      const phone = input.phone.trim();
+
+      if (name === "") {
+        return { ok: false, error: "Head-of-family name is required." };
+      }
+      if (!/^\d{5}-\d{7}-\d$/.test(cnic)) {
+        return {
+          ok: false,
+          error: "CNIC must have 5 digits, a dash, a middle group of 7 digits, a dash, and 1 digit.",
+        };
+      }
+      if (!/^\d{11}$/.test(phone)) {
+        return { ok: false, error: "Phone number must have 11 digits." };
+      }
+      if (!phone.startsWith("03")) {
+        return { ok: false, error: "Phone number must start with 03." };
+      }
+      if (!AREAS.some((area) => area === input.area)) {
+        return { ok: false, error: "Select one of the supported areas." };
+      }
+      if (!Number.isInteger(input.members)) {
+        return { ok: false, error: "Family member count must be a whole number." };
+      }
+      if (input.members < 1 || input.members > 20) {
+        return { ok: false, error: "Family member count must be from 1 through 20." };
+      }
+      if (!Number.isInteger(input.income)) {
+        return { ok: false, error: "Monthly family income must be a whole number of rupees." };
+      }
+      if (input.income < 0) {
+        return { ok: false, error: "Monthly family income cannot be negative." };
+      }
+      if (families.has(cnic)) {
+        return { ok: false, error: "This CNIC is already registered." };
+      }
+
+      const incomePerPerson = input.income / input.members;
+      const status: Status = incomePerPerson <= 8_000
+        ? "eligible"
+        : incomePerPerson <= 12_000
+          ? "review"
+          : "not_eligible";
+      families.set(cnic, { ...input, name, cnic, phone, status });
+      return { ok: true, status };
+    },
+    getFamily(cnic) {
+      const family = families.get(cnic);
+      return family && { ...family };
+    },
+    addStock: notBuiltYet,
+    getStock: notBuiltYet,
+    getLowStockItems: notBuiltYet,
+    distribute: notBuiltYet,
+    getMonthlyReport: notBuiltYet,
+    getData() {
+      return { families: Array.from(families.values(), (family) => ({ ...family })) };
+    },
+  };
 }

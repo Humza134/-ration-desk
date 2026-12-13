@@ -39,7 +39,7 @@ The adapter reads an app-specific localStorage key after client mount, parses it
 | Form submission and rendering | Raw form values and a registration result. | A saved status or a clear refusal message, with refreshed list rows on success. | R1–R10 |
 | Browser storage adapter | Stored snapshot or candidate registration. | Loaded state, saved state on success, or the unchanged state on refusal. | R7–R10 |
 
-Keep every existing export, method signature, and return type, including later-feature methods. Within registration, check the required name, exact CNIC and phone formats, area membership via `AREAS`, member count as an integer in 1–20, and income as whole rupees. Check for a duplicate CNIC before any write. After validation, divide income by members and compare with Rs 8,000 and Rs 12,000. The draft uses the exact quotient, pending the decision in section 7. Append a single family only on success. Return a failure without changing any saved records.
+Keep every existing export, method signature, and return type, including later-feature methods. Within registration, check the required name, exact CNIC and phone formats, area membership via `AREAS`, member count as an integer in 1–20, and income as whole rupees. Check for a duplicate CNIC before any write. After validation, divide income by members and compare with Rs 8,000 and Rs 12,000. Compare the exact quotient without rounding. Trim name, CNIC, and phone before validating and storing. Match the area exactly, accept nonnegative whole-rupee income with no business maximum, and return the first error in field order. Append a single family only on success. Return a failure without changing any saved records.
 
 ## 5. Screens
 
@@ -53,8 +53,8 @@ Use the fictional fixture from the spec. Register each ID as a separate Vitest t
 
 | Test name | Checks criterion | Test file |
 |---|---|---|
-| R1-a exposes the six registration fields | R1-a | tests/01-families-ui.test.tsx |
-| R1-b saves and lists Nila Example | R1-b | tests/01-families-ui.test.tsx |
+| R1-a exposes the six registration fields | R1-a | tests/01-families.test.ts |
+| R1-b saves and lists Nila Example | R1-b | tests/01-families.test.ts |
 | R1-c refuses an empty name | R1-c | tests/01-families.test.ts |
 | R2-a accepts the dashed CNIC | R2-a | tests/01-families.test.ts |
 | R2-b refuses a six-digit middle group | R2-b | tests/01-families.test.ts |
@@ -91,13 +91,22 @@ Use the fictional fixture from the spec. Register each ID as a separate Vitest t
 | R9-b renders a duplicate error without a full CNIC | R9-b | tests/01-families-ui.test.tsx |
 | R10-a preserves the list and saved data after an invalid phone | R10-a | tests/01-families-ui.test.tsx |
 | R10-b preserves the original eligible record after a duplicate | R10-b | tests/01-families-ui.test.tsx |
+| R1-d saves a trimmed name | R1-d | tests/01-families.test.ts |
+| R1-e refuses a spaces-only name | R1-e | tests/01-families.test.ts |
+| R2-d saves a trimmed CNIC | R2-d | tests/01-families.test.ts |
+| R3-e saves a trimmed phone | R3-e | tests/01-families.test.ts |
+| R4-g refuses a lowercase area | R4-g | tests/01-families.test.ts |
+| R6-e accepts zero income | R6-e | tests/01-families.test.ts |
+| R6-f refuses negative income | R6-f | tests/01-families.test.ts |
+| R6-g accepts a large whole income | R6-g | tests/01-families.test.ts |
+| R7-b refuses a padded duplicate | R7-b | tests/01-families.test.ts |
+| R10-c shows only the first validation error | R10-c | tests/01-families-ui.test.tsx |
 
 For R10-a and R10-b, compare the list, original record, and stored snapshot before and after refusal, and assert that no storage write was attempted. In R1-b, reload through the adapter before checking the saved list to verify the snapshot round trip.
 
 ## 7. Risks
 
-- **R8 blocks final acceptance of the eligibility calculation.** Section 7 of the draft spec leaves exact versus rounded comparison open. Draft tests document the exact-quotient examples. Confirm the comparison before finalizing the affected tests and calculation.
-- **R1–R4 and R6 leave validation decisions open.** Confirm whitespace-only names, name restrictions, identifier normalization, area case handling, and zero, negative, or maximum income before implementing the affected cases. The specified examples can be tested independently.
-- **R10 leaves multiple-invalid-field presentation open.** Keep the existing single error string contract. Confirm whether the screen needs multiple messages before finalizing behavior for submissions with several invalid fields.
-- **Supervisor actions are outside this feature.** The unanswered review workflow does not block recording and showing Review.
-- The spec is marked Draft. Resolve affected requirements and complete the manual spec review before final acceptance. Use made-up data for browser checks because localStorage contains the full identifiers needed for lookup.
+- The approved rules are recorded in spec section 7. Verify the approval tests fail before implementing the affected behavior in Task 10.
+- Keep full identifiers out of visible output and use only fictional data for browser checks. localStorage retains the full identifiers required for lookup.
+- Supervisor approval stays outside Feature 1.
+- The UI test module is imported by the .test.ts suite so the existing Vitest include pattern collects it.
