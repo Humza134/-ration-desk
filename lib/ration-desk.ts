@@ -10,12 +10,12 @@
  */
 
 import { maskFamilyCnic, readFamilies } from "./family-snapshot";
+import { ITEMS, isStockItem, readStock, STOCK_ITEMS, type Item } from "./stock";
 
 export const AREAS = ["Naya Nazimabad", "Orangi", "Korangi", "Lyari", "Malir"] as const;
-export const ITEMS = ["flour", "rice", "sugar", "oil", "daal"] as const;
+export { ITEMS, type Item };
 
 export type Area = (typeof AREAS)[number];
-export type Item = (typeof ITEMS)[number];
 export type Status = "eligible" | "review" | "not_eligible";
 
 /** What the volunteer types when registering a family. */
@@ -66,6 +66,7 @@ export function maskCnic(cnic: string): string {
  */
 export function createRationDesk(saved?: DeskData): RationDesk {
   const families = new Map(readFamilies(saved).map((family) => [family.cnic, family]));
+  const stock = readStock(saved);
 
   function notBuiltYet(): never {
     throw new Error("Not built yet");
@@ -124,13 +125,37 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       const family = families.get(cnic);
       return family && { ...family };
     },
-    addStock: notBuiltYet,
-    getStock: notBuiltYet,
-    getLowStockItems: notBuiltYet,
+    addStock(item, quantity) {
+      if (!isStockItem(item)) {
+        return { ok: false, error: "Select one of the supported stock items." };
+      }
+      if (!Number.isInteger(quantity) || quantity < 1) {
+        return { ok: false, error: "Quantity must be a positive whole number." };
+      }
+      if (!Number.isSafeInteger(quantity)) {
+        return { ok: false, error: "Quantity exceeds the supported integer range." };
+      }
+
+      const balance = stock[item] + quantity;
+      if (!Number.isSafeInteger(balance)) {
+        return { ok: false, error: "The resulting stock balance exceeds the supported integer range." };
+      }
+      stock[item] = balance;
+      return { ok: true };
+    },
+    getStock() {
+      return { ...stock };
+    },
+    getLowStockItems() {
+      return ITEMS.filter((item) => stock[item] > 0 && stock[item] < STOCK_ITEMS[item].threshold);
+    },
     distribute: notBuiltYet,
     getMonthlyReport: notBuiltYet,
     getData() {
-      return { families: Array.from(families.values(), (family) => ({ ...family })) };
+      return {
+        families: Array.from(families.values(), (family) => ({ ...family })),
+        stock: { ...stock },
+      };
     },
   };
 }
