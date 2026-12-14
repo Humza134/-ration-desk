@@ -94,10 +94,6 @@ export function createRationDesk(saved?: DeskData): RationDesk {
   const stock = readStock(saved);
   const distributions = readDistributions(saved);
 
-  function notBuiltYet(): never {
-    throw new Error("Not built yet");
-  }
-
   return {
     registerFamily(input) {
       const name = input.name.trim();
@@ -220,7 +216,25 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       Object.assign(stock, reduced.stock);
       return { ok: true, slip, package: { ...quantities } };
     },
-    getMonthlyReport: notBuiltYet,
+    getMonthlyReport(month) {
+      const served = new Set<string>();
+      const byArea = { "Naya Nazimabad": 0, Orangi: 0, Korangi: 0, Lyari: 0, Malir: 0 };
+      const stockUsed = { flour: 0, rice: 0, sugar: 0, oil: 0, daal: 0 };
+
+      for (const record of distributions) {
+        if (record.date.slice(0, 7) !== month) continue;
+        const area = AREAS.find((area) => area === record.area);
+        if (!served.has(record.cnic) && area) byArea[area]++;
+        served.add(record.cnic);
+        for (const item of ITEMS) stockUsed[item] += record.quantities[item];
+      }
+
+      const notServed = Array.from(families.values())
+        .filter((family) => family.status === "eligible" && !served.has(family.cnic))
+        .map((family) => family.cnic);
+
+      return { familiesServed: served.size, byArea, stockUsed, notServed };
+    },
     getData() {
       return {
         families: Array.from(families.values(), (family) => ({ ...family })),
