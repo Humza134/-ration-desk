@@ -1,7 +1,7 @@
 # Spec: Distribution Day
 
 - Feature: 03 Distribution Day (R16–R21)
-- Status: Draft
+- Status: Checked
 
 ## 1. Goal
 
