@@ -1,0 +1,25 @@
+# Tasks: Distribution Day
+
+- Plan: specs/03-distribution/plan.md
+
+> Each task takes 30 minutes or less. Write tests before code. Tick [x] only when the check passes.
+
+Start after the committed spec is **Checked**. Use the individual test names in plan section 6. Complete tasks 1–10 before implementation.
+
+- [x] 1 (R16-a–c, R17-a–b, 25 min). Write eligibility and basic registration tests. **Files** `tests/03-distribution.test.ts`. **Done when** Five named tests cover the eligible threshold, both ineligible statuses, unknown CNIC, and whitespace-only CNIC.
+- [x] 2 (R17-c–e, R18-j–k, 25 min). Write validation and priority tests. **Files** `tests/03-distribution.test.ts`. **Done when** Five named tests verify malformed input, competing errors, missing date, and an impossible date.
+- [x] 3 (R18-a–e, 30 min). Write collection history tests. **Files** `tests/03-distribution.test.ts`. **Done when** Five named tests cover same-month refresh and trim, month and year rollover, backdated duplicates, and distinct CNICs.
+- [x] 4 (R18-f–i, R18-l, 30 min). Write date policy and duplicate priority tests. **Files** `tests/03-distribution.test.ts`, `tests/03-distribution-ui.test.tsx`. **Done when** Five named tests cover Karachi default, past leap day, current date, future date, and duplicate priority over shortage.
+- [x] 5 (R19-a–f, 30 min). Write package and shortage tests. **Files** `tests/03-distribution.test.ts`. **Done when** Six named tests verify the four member boundaries, complete refusal for a single shortage, and first shortage in stock order.
+- [x] 6 (R20-a–b, 25 min). Write deduction and warning tests. **Files** `tests/03-distribution-ui.test.tsx`. **Done when** Two named tests verify exact depletion and mixed warnings, including the refreshed view.
+- [x] 7 (R20-c–d, 30 min). Write failed-save and legacy compatibility tests. **Files** `tests/03-distribution-ui.test.tsx`. **Done when** Two named tests cover failure and retry with the original next slip number, legacy reload, and existing Families and Stock operations.
+- [x] 8 (R21-a–d, 30 min). Write slip and sequence tests. **Files** `tests/03-distribution.test.ts`, `tests/03-distribution-ui.test.tsx`. **Done when** Four named tests verify slip contents and masking, refusal without a gap, refresh across year rollover, and consecutive same-day issues.
+- [x] 9 (R16–R21, 20 min). Check rejection assertions across the new tests. **Files** `tests/03-distribution.test.ts`, `tests/03-distribution-ui.test.tsx`. **Done when** Refusal and failed-save cases check unchanged state, no slip, and the next available slip number, plus warnings where rendered.
+- [x] 10 (R16–R21, 25 min). Run the acceptance tests before implementation. **Files** `package.json`, both Distribution tests, and existing Families and Stock tests (verification only). **Done when** All 34 named cases are discovered, their expected missing-feature failures are verified, and existing Families and Stock tests pass. Keep missing UI entry points from causing test collection failures.
+- [x] 11 (R16–R18, 30 min). Implement date handling and ordered input and family validation. **Files** `lib/distribution-date.ts`, `lib/ration-desk.ts`. **Done when** CNIC and date errors precede registration and eligibility errors. Past and current Karachi dates pass validation, and future and invalid dates fail.
+- [x] 12 (R18, R21, 25 min). Add per-desk distribution history to snapshot restore and export. **Files** `lib/ration-desk.ts`. **Done when** Legacy data retains its families and stock, history survives reload, and the duplicate check uses CNIC and the submitted year-month.
+- [x] 13 (R19–R21, 30 min). Complete the domain distribution operation. **Files** `lib/ration-desk.ts`; reuse `lib/stock.ts`. **Done when** The existing signature selects the correct package, reports the first shortage, and records the deduction and numbered distribution together only on success.
+- [x] 14 (R18, R20–R21, 25 min). Wire browser persistence and saved-slip projection. **Files** `app/distribution-storage.ts`; reuse `app/families-storage.ts`. **Done when** One successful write saves the full snapshot, a failed write leaves it unchanged, and the returned slip view shows only the masked CNIC.
+- [x] 15 (R16–R21, 30 min). Build the form, refusal feedback, and slip. **Files** `app/distribution.tsx`. **Done when** The form defaults to today in Karachi, displays the first applicable error, and renders all required slip details after a successful save.
+- [x] 16 (R20–R21, 25 min). Mount Distribution Day and wire the stock refresh. **Files** `app/page.tsx`; reuse `app/stock.tsx`. **Done when** Distribution Day is reachable, existing Families and Stock views remain available, and successful distributions update the balances and warnings.
+- [x] 17 (R16–R21, 30 min). Verify the completed feature. **Files** `package.json`, `specs/03-distribution/spec.md`, both Distribution tests, and existing Families and Stock tests (verification only). **Done when** `npm test` and `npm run build` both pass, all 34 cases pass, and a browser refresh retains the recorded distribution, slip sequence, and stock warnings.
