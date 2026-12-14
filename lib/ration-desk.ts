@@ -9,8 +9,9 @@
  * - Every function returns a result. It never shows anything on the screen.
  */
 
+import { distributionDateError } from "./distribution-date";
 import { maskFamilyCnic, readFamilies } from "./family-snapshot";
-import { ITEMS, isStockItem, readStock, STOCK_ITEMS, type Item } from "./stock";
+import { ITEMS, isStockItem, packageForMembers, readStock, reduceStock, STOCK_ITEMS, type Item } from "./stock";
 
 export const AREAS = ["Naya Nazimabad", "Orangi", "Korangi", "Lyari", "Malir"] as const;
 export { ITEMS, type Item };
@@ -41,6 +42,30 @@ export type MonthlyReport = {
   notServed: string[]; // CNICs of eligible families not served in this month, in the order they were registered
 };
 
+type DistributionRecord = {
+  slip: string;
+  date: string;
+  cnic: string;
+  name: string;
+  area: string;
+  packageName: "Small" | "Large";
+  quantities: Record<Item, number>;
+};
+
+function copyDistribution(record: DistributionRecord): DistributionRecord {
+  return { ...record, quantities: { ...record.quantities } };
+}
+
+function readDistributions(saved: DeskData): DistributionRecord[] {
+  if (typeof saved !== "object" || saved === null || !("distributions" in saved)) {
+    return [];
+  }
+  if (!Array.isArray(saved.distributions)) {
+    throw new Error("Saved distribution data could not be read.");
+  }
+  return saved.distributions.map(copyDistribution);
+}
+
 /** All saved data. The page saves this (for example in localStorage) and gives it back next time. */
 export type DeskData = unknown;
 
@@ -67,6 +92,7 @@ export function maskCnic(cnic: string): string {
 export function createRationDesk(saved?: DeskData): RationDesk {
   const families = new Map(readFamilies(saved).map((family) => [family.cnic, family]));
   const stock = readStock(saved);
+  const distributions = readDistributions(saved);
 
   function notBuiltYet(): never {
     throw new Error("Not built yet");
@@ -149,12 +175,57 @@ export function createRationDesk(saved?: DeskData): RationDesk {
     getLowStockItems() {
       return ITEMS.filter((item) => stock[item] > 0 && stock[item] < STOCK_ITEMS[item].threshold);
     },
-    distribute: notBuiltYet,
+    distribute(inputCnic, date) {
+      const cnic = inputCnic.trim();
+      if (!cnic) return { ok: false, error: "Enter the family's CNIC." };
+      if (!/^\d{5}-\d{7}-\d$/.test(cnic)) {
+        return { ok: false, error: "Enter a CNIC with 5 digits, a dash, 7 digits, a dash, and 1 digit." };
+      }
+      const dateError = distributionDateError(date);
+      if (dateError) return { ok: false, error: dateError };
+
+      const family = families.get(cnic);
+      if (!family) return { ok: false, error: "This CNIC is not registered." };
+      if (family.status === "review") {
+        return { ok: false, error: "This family needs a supervisor's review before receiving ration." };
+      }
+      if (family.status !== "eligible") {
+        return { ok: false, error: "This family is not eligible to receive ration." };
+      }
+
+      const month = date.slice(0, 7);
+      if (distributions.some((record) => record.cnic === cnic && record.date.slice(0, 7) === month)) {
+        return { ok: false, error: "This family has already collected ration for that month." };
+      }
+
+      const { name: packageName, quantities } = packageForMembers(family.members);
+      const shortage = ITEMS.find((item) => stock[item] < quantities[item]);
+      if (shortage) {
+        const { unit } = STOCK_ITEMS[shortage];
+        const availableUnit = unit === "litres" && stock[shortage] === 1 ? "litre" : unit;
+        return {
+          ok: false,
+          error: `Not enough ${shortage} for the ${packageName} package. Required ${quantities[shortage]} ${unit}, available ${stock[shortage]} ${availableUnit}.`,
+        };
+      }
+
+      const reduced = reduceStock(stock, quantities);
+      if (!reduced.ok) return reduced;
+
+      const slip = "RD-" + String(distributions.length + 1).padStart(6, "0");
+      distributions.push({
+        slip, date, cnic, name: family.name, area: family.area, packageName,
+        quantities: { ...quantities },
+      });
+      Object.assign(stock, reduced.stock);
+      return { ok: true, slip, package: { ...quantities } };
+    },
     getMonthlyReport: notBuiltYet,
     getData() {
       return {
         families: Array.from(families.values(), (family) => ({ ...family })),
         stock: { ...stock },
+        distributions: distributions.map(copyDistribution),
       };
     },
   };
